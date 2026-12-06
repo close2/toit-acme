@@ -1,0 +1,11 @@
+name: acme
+description: Pure-Toit ACMEv2 (RFC 8555) client with dns-01, lancert.dev, and acme-dns support.
+environment:
+  sdk: ^2.0.0
+dependencies:
+  http:
+    url: github.com/toitlang/pkg-http
+    version: ^2.16.0
+  certificate-roots:
+    url: github.com/toitware/toit-cert-roots
+    version: ^1.12.0

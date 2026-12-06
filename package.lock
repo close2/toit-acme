@@ -1,0 +1,13 @@
+sdk: ^2.0.0
+prefixes:
+  certificate-roots: github.com/toitware/toit-cert-roots-1
+  http: github.com/toitlang/pkg-http-2
+packages:
+  github.com/toitlang/pkg-http-2:
+    hash: 4ae82b7e95ac25267a6f4ddca6ecb8b1693dbdd2
+    url: github.com/toitlang/pkg-http
+    version: 2.16.0
+  github.com/toitware/toit-cert-roots-1:
+    hash: 19d495379cbf0094b96ccdf7b1d85ca41343d161
+    url: github.com/toitware/toit-cert-roots
+    version: 1.12.0

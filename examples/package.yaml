@@ -1,0 +1,6 @@
+dependencies:
+  acme:
+    path: ..
+  http:
+    url: github.com/toitlang/pkg-http
+    version: ^2.16.0
