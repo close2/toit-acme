@@ -2,6 +2,7 @@
 // Use of this source code is governed by an MIT-style license that can be
 // found in the LICENSE file.
 
+import cert-service show CERT-SERVICE-SELECTOR CertificateInfo CertificateServiceClient CertificateSubscription
 import certificate-roots
 import crypto.rsa
 import encoding.json
@@ -10,12 +11,26 @@ import net
 import net.x509
 import tls
 
+import .asn1 show extract-x509-not-after
 import .base64url as b64u
 import .csr show create-csr
+import .daemon show AcmeServiceDaemon
 import .dns-provider show AcmeDnsCredentials AcmeDnsProvider DnsChallengeProvider
 import .jws show JwsSigner
+import .store show AcmeManager AcmeStore BucketAcmeStore MemoryAcmeStore
 
 export AcmeDnsCredentials AcmeDnsProvider DnsChallengeProvider create-csr JwsSigner
+export AcmeManager AcmeStore BucketAcmeStore MemoryAcmeStore AcmeServiceDaemon
+export CERT-SERVICE-SELECTOR CertificateInfo CertificateServiceClient CertificateSubscription
+export extract-x509-not-after
+
+/**
+Reconstructs an $rsa.RsaKeyPair from a DER-encoded RSA private key blob.
+*/
+rsa-key-pair-from-private-der der/ByteArray -> rsa.RsaKeyPair:
+  priv := rsa.RsaKey.parse-private der
+  pub := rsa.RsaKey.parse-public der
+  return rsa.RsaKeyPair priv pub
 
 /**
 Certificate chain and private key issued by an ACMEv2 server.
@@ -24,8 +39,14 @@ class IssuedCertificate:
   domains/List
   cert-pem/string
   key-pem/string
+  expires-at/int
 
-  constructor --.domains --.cert-pem --.key-pem:
+  constructor --.domains --.cert-pem --.key-pem --expires-at/int?=null:
+    if expires-at != null:
+      this.expires-at = expires-at
+    else:
+      parsed := extract-x509-not-after cert-pem
+      this.expires-at = parsed ? parsed : (Time.now.s-since-epoch + 90 * 86400)
 
   /**
   Converts this issued certificate and key into a $tls.Certificate.
@@ -33,6 +54,21 @@ class IssuedCertificate:
   to-tls-certificate -> tls.Certificate:
     parsed := x509.Certificate.parse cert-pem
     return tls.Certificate parsed key-pem
+
+  /**
+  Converts this issued certificate into a $CertificateInfo for IPC transfer or storage.
+  */
+  to-certificate-info -> CertificateInfo
+      --hostname/string=(domains[0] as string)
+      --wildcard/bool=(domains.any: (it as string).starts-with "*.")
+      --ip/string="":
+    return CertificateInfo
+        --hostname=hostname
+        --cert-pem=cert-pem
+        --key-pem=key-pem
+        --expires-at=expires-at
+        --wildcard=wildcard
+        --ip=ip
 
 /**
 Pure-Toit ACMEv2 (RFC 8555) client supporting `dns-01` challenges.
@@ -77,6 +113,9 @@ class AcmeClient:
 
   account-url -> string?:
     return account-url_
+
+  account-private-key-der -> ByteArray:
+    return signer_.key-pair.private-key.der
 
   /**
   Fetches and caches the ACME directory metadata.

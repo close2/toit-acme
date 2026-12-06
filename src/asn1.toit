@@ -2,6 +2,7 @@
 // Use of this source code is governed by an MIT-style license that can be
 // found in the LICENSE file.
 
+import encoding.base64
 import io
 
 TAG-INTEGER          ::= 0x02
@@ -9,6 +10,8 @@ TAG-BIT-STRING       ::= 0x03
 TAG-OCTET-STRING     ::= 0x04
 TAG-NULL             ::= 0x05
 TAG-OID              ::= 0x06
+TAG-UTC-TIME         ::= 0x17
+TAG-GENERALIZED-TIME ::= 0x18
 TAG-SEQUENCE         ::= 0x30
 TAG-SET              ::= 0x31
 TAG-CONTEXT-0-CONSTR ::= 0xA0
@@ -133,3 +136,67 @@ strip-leading-zeros_ bytes/ByteArray -> ByteArray:
   while i < bytes.size - 1 and bytes[i] == 0:
     i++
   return bytes[i..]
+
+/**
+Extracts the leaf certificate `notAfter` timestamp (Unix seconds) from a PEM
+certificate chain, supporting both ASN.1 `UTCTime` and `GeneralizedTime`.
+Returns `null` if $cert-pem is not a valid PEM X.509 certificate.
+*/
+extract-x509-not-after cert-pem/string -> int?:
+  catch:
+    begin-marker := "-----BEGIN CERTIFICATE-----"
+    end-marker := "-----END CERTIFICATE-----"
+    start-idx := cert-pem.index-of begin-marker
+    if start-idx < 0: return null
+    body-start := start-idx + begin-marker.size
+    end-idx := cert-pem.index-of end-marker body-start
+    if end-idx < 0: return null
+
+    b64-clean := cert-pem[body-start .. end-idx]
+    b64-clean = b64-clean.replace --all "\r" ""
+    b64-clean = b64-clean.replace --all "\n" ""
+    b64-clean = b64-clean.replace --all " " ""
+    b64-clean = b64-clean.replace --all "\t" ""
+    der := base64.decode b64-clean
+
+    cert := read-tlv der 0
+    if cert.tag != TAG-SEQUENCE: return null
+    tbs := read-tlv cert.content 0
+    if tbs.tag != TAG-SEQUENCE: return null
+
+    first := read-tlv tbs.content 0
+    serial := first.tag == TAG-CONTEXT-0-CONSTR
+        ? (read-tlv tbs.content first.next-offset)
+        : first
+    sig-alg := read-tlv tbs.content serial.next-offset
+    issuer := read-tlv tbs.content sig-alg.next-offset
+    validity := read-tlv tbs.content issuer.next-offset
+    if validity.tag != TAG-SEQUENCE: return null
+
+    not-before := read-tlv validity.content 0
+    not-after := read-tlv validity.content not-before.next-offset
+    return parse-asn1-time_ not-after
+  return null
+
+parse-asn1-time_ node/DerNode -> int?:
+  str := node.content.to-string
+  if node.tag == TAG-UTC-TIME:
+    if str.size < 13 or not str.ends-with "Z": return null
+    yy := int.parse str[0..2]
+    year := yy < 50 ? 2000 + yy : 1900 + yy
+    month := int.parse str[2..4]
+    day := int.parse str[4..6]
+    hour := int.parse str[6..8]
+    minute := int.parse str[8..10]
+    second := int.parse str[10..12]
+    return (Time.utc --year=year --month=month --day=day --h=hour --m=minute --s=second).s-since-epoch
+  if node.tag == TAG-GENERALIZED-TIME:
+    if str.size < 15 or not str.ends-with "Z": return null
+    year := int.parse str[0..4]
+    month := int.parse str[4..6]
+    day := int.parse str[6..8]
+    hour := int.parse str[8..10]
+    minute := int.parse str[10..12]
+    second := int.parse str[12..14]
+    return (Time.utc --year=year --month=month --day=day --h=hour --m=minute --s=second).s-since-epoch
+  return null

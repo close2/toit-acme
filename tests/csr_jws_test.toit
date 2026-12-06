@@ -1,7 +1,7 @@
 // Unit tests for base64url, ASN.1 DER RSA SPKI parsing, RFC 7638 JWK thumbprint,
 // JWS signing, and PKCS#10 wildcard CSR generation.
 
-import acme show create-csr JwsSigner
+import acme show create-csr extract-x509-not-after JwsSigner rsa-key-pair-from-private-der
 import acme.base64url as b64u
 import crypto.rsa
 import encoding.base64
@@ -43,6 +43,19 @@ main args/List:
   csr-der := create-csr --key-pair=key --domains=["quiet-otter.iot.hexe.monster", "*.quiet-otter.iot.hexe.monster"]
   expect (csr-der.size > 200)
   expect-equals 0x30 csr-der[0] // ASN.1 SEQUENCE
+
+  // 4. RSA key DER round-trip
+  restored := rsa-key-pair-from-private-der key.private-key.der
+  sig2 := restored.sign "hello-der" --hash=rsa.RsaKey.SHA-256
+  expect (key.verify "hello-der" sig2 --hash=rsa.RsaKey.SHA-256)
+
+  // 5. Optional X.509 notAfter check against openssl cert passed on CLI
+  if args.size >= 2 and args[0] == "--check-cert":
+    cert-pem := (b64u.decode args[1]).to-string
+    expected-ts := int.parse args[2]
+    parsed-ts := extract-x509-not-after cert-pem
+    expect-not-null parsed-ts
+    expect-equals expected-ts parsed-ts
 
   if args.contains "--dump-csr-b64":
     print "CSR_B64:$(base64.encode csr-der)"

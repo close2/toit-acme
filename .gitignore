@@ -1,4 +1,6 @@
 .packages/
 tests/.packages/
 examples/.packages/
+containers/.packages/
+tools/.packages/
 *.snap

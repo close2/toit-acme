@@ -1,6 +1,9 @@
 dependencies:
   acme:
     path: ..
+  cert-service:
+    url: github.com/close2/toit-cert-service
+    version: ^0.1.0
   http:
     url: github.com/toitlang/pkg-http
     version: ^2.16.0
