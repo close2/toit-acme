@@ -1,6 +1,6 @@
 # toit-acme
 
-Pure-Toit ACMEv2 (RFC 8555) client library and optional background service container with `dns-01` support, built-in `lancert.dev` / `acme-dns` / `cert-provider-for-toit` DNS challenge provider, X.509 `notAfter` parsing, and PKCS#10 DER CSR generation.
+Pure-Toit ACMEv2 (RFC 8555) client library and optional background service container with `dns-01` support, built-in `lancert.dev` / `acme-dns` / `cert-provider-for-lan` DNS challenge provider, X.509 `notAfter` parsing, and PKCS#10 DER CSR generation.
 
 ## Features
 - **Dual-mode:** Run directly inside your app container (`AcmeClient` / `AcmeManager`) **or** as a standalone background Toit container (`AcmeServiceDaemon`) sharing certificates over [toit-cert-service](https://github.com/close2/toit-cert-service).

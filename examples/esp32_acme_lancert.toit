@@ -1,5 +1,5 @@
 // Example: ESP32 running native ACMEv2 (`dns-01`) directly against Let's Encrypt
-// using `cert-provider-for-toit` (or `lancert.dev`) as the DNS challenge provider.
+// using `cert-provider-for-lan` (or `lancert.dev`) as the DNS challenge provider.
 
 import acme show AcmeClient AcmeDnsCredentials AcmeDnsProvider
 import crypto.rsa
@@ -29,7 +29,7 @@ main:
     bucket["creds"] = creds.to-map
 
   dns-provider := AcmeDnsProvider --api-base=API-BASE --credentials=creds --network=network
-  // Optional if using cert-provider-for-toit and IP changed:
+  // Optional if using cert-provider-for-lan and IP changed:
   dns-provider.update-ip --ip=local-ip
 
   acme-client := AcmeClient

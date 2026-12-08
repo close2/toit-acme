@@ -1,5 +1,5 @@
 // End-to-end tests pairing `toit-acme` with:
-// 1. A real running `cert-provider-for-toit` server (/register, /update, /v1/ip)
+// 1. A real running `cert-provider-for-lan` server (/register, /update, /v1/ip)
 // 2. An in-process mock RFC 8555 ACMEv2 server
 // Tests BOTH Direct Mode (`AcmeClient`) AND Service Daemon Mode (`AcmeServiceDaemon` +
 // `CertificateServiceClient`), including ACME account reuse across daemon restarts,

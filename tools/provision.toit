@@ -3,7 +3,7 @@
 // Usage (push pre-registered acme-dns / lancert credentials):
 //   jag run tools/provision.toit -- --api-base=https://iot-cert.hexe.monster --hostname=<HOST> --username=<UUID> --password=<PASS> --subdomain=<SLUG> --fulldomain=<CHAL>
 //
-// Or register on-device against cert-provider-for-toit with a one-time admin token:
+// Or register on-device against cert-provider-for-lan with a one-time admin token:
 //   jag run tools/provision.toit -- --api-base=https://iot-cert.hexe.monster --admin-token=<ADMIN_TOKEN> --ip=192.168.1.50 [--staging] [--wildcard]
 
 import acme show AcmeClient AcmeDnsCredentials BucketAcmeStore

@@ -15,7 +15,7 @@ interface DnsChallengeProvider:
   cleanup --domain/string --txt-digest/string -> none
 
 /**
-Credentials returned by `lancert.dev`, `acme-dns`, or `cert-provider-for-toit`.
+Credentials returned by `lancert.dev`, `acme-dns`, or `cert-provider-for-lan`.
 */
 class AcmeDnsCredentials:
   hostname/string
@@ -54,7 +54,7 @@ class AcmeDnsCredentials:
 
 /**
 `DnsChallengeProvider` implementation compatible with `lancert.dev`, `acme-dns`,
-and `cert-provider-for-toit`.
+and `cert-provider-for-lan`.
 */
 class AcmeDnsProvider implements DnsChallengeProvider:
   api-base/string
@@ -83,7 +83,7 @@ class AcmeDnsProvider implements DnsChallengeProvider:
       network_.close
 
   /**
-  Registers a private IP with `lancert.dev` or `cert-provider-for-toit` and returns
+  Registers a private IP with `lancert.dev` or `cert-provider-for-lan` and returns
   one-time $AcmeDnsCredentials.
   */
   static register -> AcmeDnsCredentials
@@ -139,7 +139,7 @@ class AcmeDnsProvider implements DnsChallengeProvider:
     // acme-dns / lancert.dev overwrites TXT records on next challenge; no delete endpoint exists.
 
   /**
-  Updates the LAN IP (and optionally wildcard A/AAAA record) on `cert-provider-for-toit`
+  Updates the LAN IP (and optionally wildcard A/AAAA record) on `cert-provider-for-lan`
   without re-registering a new hostname.
   */
   update-ip --ip/string --wildcard/bool?=null -> none:
